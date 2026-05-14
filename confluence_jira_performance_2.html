@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confluence & Jira — Performance Marketing</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f2ec;
+  --ink: #1a1814;
+  --ink-mid: #4a4640;
+  --ink-light: #8a8480;
+  --ink-faint: #ccc9c2;
+  --conf: #0052CC;
+  --conf-light: #e8f0fb;
+  --jira: #0065FF;
+  --jira-light: #e6eeff;
+  --epic: #6554C0;
+  --epic-light: #f0eeff;
+  --story: #00875A;
+  --story-light: #e3f5ee;
+  --task: #FF8B00;
+  --task-light: #fff4e0;
+  --sub: #DE350B;
+  --sub-light: #fff0ed;
+  --sprint: #0052CC;
+  --accent: #FF3C00;
+  --green: #00875A;
+  --yellow: #FF8B00;
+  --surface: #fff;
+  --border: #e2ddd6;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* ── NAV ── */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  background: var(--ink);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 32px; height: 52px;
+}
+
+.topbar-brand {
+  font-size: 13px; font-weight: 700; color: #fff;
+  letter-spacing: .5px;
+}
+
+.slide-counter {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; color: rgba(255,255,255,.5);
+}
+
+.slide-dots {
+  display: flex; gap: 6px; align-items: center;
+}
+
+.dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: rgba(255,255,255,.25);
+  cursor: pointer; transition: all .2s;
+}
+
+.dot.active { background: #fff; width: 20px; border-radius: 3px; }
+
+/* ── SLIDES ── */
+.deck { padding-top: 52px; }
+
+.slide {
+  min-height: 100vh;
+  padding: 64px 80px;
+  display: none;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+.slide.active { display: flex; }
+
+/* Slide textures */
+.slide::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='.5' fill='%23000' opacity='.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+
+/* ── SLIDE VARIANTS ── */
+.slide-cover { background: var(--ink); color: #fff; }
+.slide-cover::before { opacity: .3; }
+
+.slide-conf { background: var(--conf-light); }
+.slide-jira { background: var(--jira-light); }
+.slide-epic { background: var(--epic-light); }
+.slide-sprint { background: #fff; }
+.slide-neutral { background: var(--bg); }
+.slide-dark { background: #1e1b16; color: #f0ece4; }
+
+/* ── TYPOGRAPHY ── */
+.eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+  opacity: .5; margin-bottom: 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+
+.eyebrow::after {
+  content: '';
+  height: 1px; width: 48px;
+  background: currentColor; opacity: .3;
+}
+
+.slide-title {
+  font-size: clamp(36px, 5vw, 64px);
+  font-weight: 800; line-height: 1.05;
+  margin-bottom: 24px;
+}
+
+.slide-title em {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic; font-weight: 400;
+}
+
+.slide-subtitle {
+  font-size: 18px; font-weight: 400;
+  opacity: .65; max-width: 640px;
+  line-height: 1.6; margin-bottom: 40px;
+}
+
+.section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--ink-light); margin-bottom: 8px;
+}
+
+h2.block-title {
+  font-size: 28px; font-weight: 800;
+  margin-bottom: 6px; line-height: 1.2;
+}
+
+h3.sub-title {
+  font-size: 18px; font-weight: 700;
+  margin-bottom: 12px;
+}
+
+p.body-text {
+  font-size: 15px; line-height: 1.7;
+  color: var(--ink-mid);
+}
+
+/* ── GRID ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.card-conf { border-top: 4px solid var(--conf); }
+.card-jira { border-top: 4px solid var(--jira); }
+.card-epic { border-top: 4px solid var(--epic); }
+.card-story { border-top: 4px solid var(--story); }
+.card-task { border-top: 4px solid var(--task); }
+.card-sub  { border-top: 4px solid var(--sub); }
+
+.card-icon {
+  width: 44px; height: 44px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; margin-bottom: 14px;
+}
+
+.icon-conf { background: var(--conf-light); }
+.icon-jira { background: var(--jira-light); }
+.icon-epic { background: var(--epic-light); }
+.icon-story { background: var(--story-light); }
+.icon-task { background: var(--task-light); }
+
+.card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.card p  { font-size: 13px; line-height: 1.6; color: var(--ink-mid); }
+
+/* ── PILLS & BADGES ── */
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: .3px;
+}
+
+.pill-epic  { background: var(--epic-light);  color: var(--epic); }
+.pill-story { background: var(--story-light); color: var(--story); }
+.pill-task  { background: var(--task-light);  color: var(--task); }
+.pill-sub   { background: var(--sub-light);   color: var(--sub); }
+.pill-conf  { background: var(--conf-light);  color: var(--conf); }
+.pill-jira  { background: var(--jira-light);  color: var(--jira); }
+.pill-sprint { background: var(--ink); color: #fff; }
+
+/* ── HIERARCHY TREE ── */
+.tree { margin: 20px 0; }
+
+.tree-node {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 14px 18px; border-radius: 10px;
+  margin-bottom: 8px; position: relative;
+}
+
+.tree-node::before {
+  content: '';
+  position: absolute; left: -2px; top: 0; bottom: 0;
+  width: 3px; border-radius: 3px;
+}
+
+.tn-epic  { background: var(--epic-light);  } .tn-epic::before  { background: var(--epic); }
+.tn-story { background: var(--story-light); margin-left: 28px; } .tn-story::before { background: var(--story); }
+.tn-task  { background: var(--task-light);  margin-left: 56px; } .tn-task::before  { background: var(--task); }
+.tn-sub   { background: var(--sub-light);   margin-left: 84px; } .tn-sub::before   { background: var(--sub); }
+
+.tree-node-icon { font-size: 20px; flex-shrink: 0; }
+.tree-node-content h4 { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+.tree-node-content p  { font-size: 12px; color: var(--ink-mid); line-height: 1.4; }
+
+.pts {
+  margin-left: auto; flex-shrink: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; font-weight: 700;
+  background: rgba(0,0,0,.07); padding: 2px 8px; border-radius: 6px;
+}
+
+/* ── CARD FORM (card preenchimento) ── */
+.jira-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0,0,0,.07);
+}
+
+.jira-card-header {
+  background: var(--jira);
+  padding: 12px 18px;
+  display: flex; align-items: center; gap: 10px;
+}
+
+.jira-card-header span { color: #fff; font-size: 13px; font-weight: 700; }
+
+.jira-card-body { padding: 18px; }
+
+.field-row { margin-bottom: 14px; }
+.field-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--ink-light); margin-bottom: 4px;
+}
+
+.field-value {
+  font-size: 13px; color: var(--ink);
+  background: #f8f6f2; border: 1px solid var(--border);
+  border-radius: 6px; padding: 7px 10px;
+  line-height: 1.5;
+}
+
+.field-value.highlight { background: var(--epic-light); border-color: rgba(101,84,192,.3); }
+
+.field-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ── RITUAL CARDS ── */
+.ritual {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex; gap: 16px;
+  align-items: flex-start;
+}
+
+.ritual-day {
+  background: var(--ink);
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 12px;
+  text-align: center;
+  flex-shrink: 0;
+  min-width: 64px;
+}
+
+.ritual-day .day-name {
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase;
+  opacity: .6;
+}
+
+.ritual-day .day-label {
+  font-size: 14px; font-weight: 800; margin-top: 2px;
+}
+
+.ritual-body h4 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.ritual-body p  { font-size: 13px; color: var(--ink-mid); line-height: 1.5; }
+
+.ritual-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+
+/* ── SPRINT BAR ── */
+.sprint-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 16px;
+}
+
+.sprint-bar-label { font-size: 13px; font-weight: 700; flex: 1; }
+.sprint-bar-pts {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; color: var(--ink-light);
+}
+
+.progress-track {
+  flex: 2; height: 6px; background: #eee; border-radius: 3px; overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  background: linear-gradient(90deg, var(--green), #00c37a);
+  transition: width .5s;
+}
+
+/* ── CALLOUT ── */
+.callout {
+  border-radius: 10px; padding: 16px 20px;
+  display: flex; gap: 14px; align-items: flex-start;
+  margin: 16px 0;
+}
+
+.callout-blue  { background: var(--conf-light);  border-left: 4px solid var(--conf); }
+.callout-green { background: var(--story-light); border-left: 4px solid var(--story); }
+.callout-orange{ background: var(--task-light);  border-left: 4px solid var(--task); }
+.callout-red   { background: var(--sub-light);   border-left: 4px solid var(--sub); }
+
+.callout-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+.callout-body { font-size: 13px; line-height: 1.6; color: var(--ink-mid); }
+.callout-body strong { color: var(--ink); }
+
+/* ── BIG NUMBER ── */
+.big-stat {
+  text-align: center; padding: 28px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.big-num {
+  font-size: 56px; font-weight: 800; line-height: 1;
+  display: block;
+}
+
+.big-label { font-size: 13px; color: var(--ink-light); margin-top: 6px; }
+
+/* ── DIVIDER ── */
+.divider { height: 1px; background: var(--border); margin: 28px 0; }
+
+/* ── CONNECTION ARROW ── */
+.conn-row {
+  display: flex; align-items: center; gap: 0;
+  margin: 20px 0;
+}
+
+.conn-box {
+  flex: 1; padding: 16px 20px; border-radius: 10px;
+  text-align: center;
+}
+
+.conn-arrow {
+  font-size: 28px; color: var(--ink-light);
+  padding: 0 16px; flex-shrink: 0;
+}
+
+.conn-conf { background: var(--conf-light); }
+.conn-jira { background: var(--jira-light); }
+
+.conn-box h4 { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+.conn-box p  { font-size: 12px; color: var(--ink-mid); }
+
+/* ── NAV BUTTONS ── */
+.nav-btns {
+  position: fixed; bottom: 32px; right: 40px;
+  display: flex; gap: 8px; z-index: 200;
+}
+
+.nav-btn {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--ink); color: #fff;
+  border: none; cursor: pointer; font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(0,0,0,.2);
+  transition: all .15s;
+}
+
+.nav-btn:hover { background: #333; transform: scale(1.05); }
+.nav-btn:disabled { opacity: .3; cursor: default; }
+
+/* ── SLIDE NUMBER ── */
+.slide-num-badge {
+  position: absolute; top: 64px; right: 80px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--ink-faint);
+  letter-spacing: 1px;
+}
+
+/* ── TAG LIST ── */
+.tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tag {
+  font-size: 11px; font-weight: 600;
+  padding: 3px 9px; border-radius: 5px;
+  background: rgba(0,0,0,.06); color: var(--ink-mid);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── CHECKLIST ── */
+.check-list { margin: 12px 0; }
+.check-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+  font-size: 13px; line-height: 1.5;
+}
+.check-item:last-child { border-bottom: none; }
+.check-box {
+  width: 18px; height: 18px; border-radius: 4px;
+  border: 2px solid var(--border); flex-shrink: 0; margin-top: 1px;
+}
+
+/* Cover gradient background */
+.slide-cover .cover-bg {
+  position: absolute; inset: 0;
+  background: 
+    radial-gradient(ellipse 60% 50% at 80% 50%, rgba(0,82,204,.25) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 60% at 20% 80%, rgba(101,84,192,.2) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+/* Animated entrance */
+.slide.active .slide-title,
+.slide.active .slide-subtitle,
+.slide.active .grid-2,
+.slide.active .grid-3,
+.slide.active .grid-auto,
+.slide.active .tree,
+.slide.active .conn-row {
+  animation: fadeUp .4s ease both;
+}
+
+.slide.active .slide-subtitle { animation-delay: .08s; }
+.slide.active .grid-2, .slide.active .grid-3, .slide.active .grid-auto { animation-delay: .14s; }
+.slide.active .tree { animation-delay: .1s; }
+.slide.active .conn-row { animation-delay: .12s; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Two-column layout helper */
+.layout-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+.layout-35-65 { display: grid; grid-template-columns: 1fr 1.7fr; gap: 32px; align-items: start; }
+
+/* ── AGENDA TOC ── */
+.toc { margin: 24px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.toc-item {
+  display: flex; gap: 14px; align-items: flex-start;
+  padding: 14px 16px; border-radius: 10px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.1);
+}
+
+.toc-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; font-weight: 700;
+  color: rgba(255,255,255,.4); flex-shrink: 0; padding-top: 2px;
+}
+
+.toc-text { font-size: 14px; font-weight: 600; color: rgba(255,255,255,.9); line-height: 1.3; }
+.toc-text small { display: block; font-weight: 400; font-size: 12px; opacity: .6; margin-top: 2px; }
+
+/* ── CAPACITY ── */
+.capacity-bar {
+  margin: 10px 0;
+  display: flex; align-items: center; gap: 14px;
+}
+
+.cap-label { font-size: 13px; font-weight: 600; min-width: 80px; }
+.cap-track { flex: 1; height: 8px; background: #eee; border-radius: 4px; overflow: hidden; }
+.cap-fill  { height: 100%; border-radius: 4px; }
+.cap-ok    { background: var(--green); }
+.cap-warn  { background: var(--yellow); }
+.cap-over  { background: var(--sub); }
+.cap-pts   { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink-light); min-width: 48px; text-align: right; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">Confluence & Jira — Performance Marketing</div>
+  <div class="slide-dots" id="dots"></div>
+  <div class="slide-counter" id="counter">1 / 11</div>
+</div>
+
+<div class="deck" id="deck">
+
+<!-- ══════════════════════════════════════════════════
+     SLIDE 1 — COVER
+══════════════════════════════════════════════════ -->
+<div class="slide slide-cover active" id="s1">
+  <div class="cover-bg"></div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:1;">
+    <div class="eyebrow" style="color:rgba(255,255,255,.4)">Performance Marketing · Nuvemshop Brasil · 2026</div>
+    <div class="slide-title" style="color:#fff;">
+      Confluence <em style="color:rgba(255,255,255,.6)">&</em><br>Jira na Prática
+    </div>
+    <div class="slide-subtitle" style="color:rgba(255,255,255,.6)">
+      Como documentar, organizar e executar o trabalho do time de Performance com clareza, capacidade controlada e impacto rastreável.
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <span class="pill" style="background:rgba(255,255,255,.12);color:#fff;">📚 Confluence</span>
+      <span class="pill" style="background:rgba(255,255,255,.12);color:#fff;">🎯 Jira</span>
+      <span class="pill" style="background:rgba(255,255,255,.12);color:#fff;">⚡ Ágil</span>
+      <span class="pill" style="background:rgba(255,255,255,.12);color:#fff;">📅 Rituais semanais</span>
+      <span class="pill" style="background:rgba(255,255,255,.12);color:#fff;">⚖️ Capacity</span>
+    </div>
+  </div>
+
+    <div class="toc" style="position:relative;z-index:1;">
+    <div class="toc-item"><span class="toc-num">01</span><div class="toc-text">O que é Confluence<small>A wiki do time</small></div></div>
+    <div class="toc-item"><span class="toc-num">02</span><div class="toc-text">O que é Jira<small>O board do time</small></div></div>
+    <div class="toc-item"><span class="toc-num">03</span><div class="toc-text">Como se conectam<small>Doc → Execução</small></div></div>
+    <div class="toc-item"><span class="toc-num">04</span><div class="toc-text">Confluence para Performance<small>Estrutura de documentação</small></div></div>
+    <div class="toc-item"><span class="toc-num">05</span><div class="toc-text">Metodologia Ágil<small>Épico, história, tarefa</small></div></div>
+    <div class="toc-item"><span class="toc-num">06</span><div class="toc-text">Jira para Performance<small>Efficiency & capacity</small></div></div>
+    <div class="toc-item"><span class="toc-num">07</span><div class="toc-text">Como preencher um card<small>Campos obrigatórios</small></div></div>
+    <div class="toc-item"><span class="toc-num">08</span><div class="toc-text">Rituais semanais<small>Planning → Review</small></div></div>
+    <div class="toc-item"><span class="toc-num">09</span><div class="toc-text">Alavancas → Épicos → Tarefas<small>Mapa Q2 2026</small></div></div>
+  </div>
+  <div class="slide-num-badge" style="color:rgba(255,255,255,.2)">01 / 11</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     SLIDE 2 — O QUE É CONFLUENCE
+══════════════════════════════════════════════════ -->
+<div class="slide slide-conf" id="s2">
+  <div class="eyebrow" style="color:var(--conf);">O que é</div>
+  <div class="slide-title">Confluence</div>
+  <div class="slide-subtitle">A <em>wiki viva</em> do time — onde o conhecimento mora, cresce e não se perde.</div>
+
+  <div class="grid-3">
+    <div class="card card-conf">
+      <div class="card-icon icon-conf">📚</div>
+      <h3>O que é</h3>
+      <p>Uma plataforma de documentação colaborativa da Atlassian. Funciona como a "memória do time": estratégias, playbooks, processos, análises, onboardings e decisões ficam documentados e acessíveis para todos.</p>
+    </div>
+    <div class="card card-conf">
+      <div class="card-icon icon-conf">🗂️</div>
+      <h3>Como se organiza</h3>
+      <p>Em <strong>Spaces</strong> (ex: "Performance Brasil"), dentro de cada space há <strong>páginas</strong> organizadas em <strong>árvore hierárquica</strong>. Cada página pode ter subpáginas, tabelas, templates e links para cards do Jira.</p>
+    </div>
+    <div class="card card-conf">
+      <div class="card-icon icon-conf">🔁</div>
+      <h3>Por que usar</h3>
+      <p>Sem Confluence, o conhecimento fica no Slack, na cabeça das pessoas ou em planilhas espalhadas. Com Confluence, qualquer pessoa do time (ou nova) encontra o que precisa em 30 segundos.</p>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="callout callout-blue">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <strong>Regra de ouro:</strong> "Se está apenas na sua cabeça, não existe para o time." Cada estratégia definida, cada análise importante, cada processo novo — vai para o Confluence antes de fechar o computador.
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:20px;">
+    <div>
+      <div class="section-label">Confluence é pra</div>
+      <div class="check-list">
+        <div class="check-item"><div class="check-box" style="background:var(--story);border-color:var(--story)"></div><div>Playbooks e guias operacionais</div></div>
+        <div class="check-item"><div class="check-box" style="background:var(--story);border-color:var(--story)"></div><div>Análises mensais e learnings de campanhas</div></div>
+        <div class="check-item"><div class="check-box" style="background:var(--story);border-color:var(--story)"></div><div>Onboarding de novos membros</div></div>
+        <div class="check-item"><div class="check-box" style="background:var(--story);border-color:var(--story)"></div><div>Estratégias por ICP e planos trimestrais</div></div>
+        <div class="check-item"><div class="check-box" style="background:var(--story);border-color:var(--story)"></div><div>Glossário, nomenclaturas e checklists</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="section-label">Confluence NÃO é pra</div>
+      <div class="check-list">
+        <div class="check-item"><div class="check-box" style="background:var(--sub);border-color:var(--sub)"></div><div>Gerenciar tarefas e to-dos (isso é Jira)</div></div>
+        <div class="check-item"><div class="check-box" style="background:var(--sub);border-color:var(--sub)"></div><div>Comunicação rápida (isso é Slack)</div></div>
+        <div class="check-item"><div class="check-box" style="background:var(--sub);border-color:var(--sub)"></div><div>Dashboards de resultados em tempo real (Tableau)</div></div>
+        <div class="check-item"><div class="check-box" style="background:var(--sub);border-color:var(--sub)"></div><div>Aprovações e fluxos de workflow</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num-badge">02 / 10</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     SLIDE 3 — O QUE É JIRA
+══════════════════════════════════════════════════ -->
+<div class="slide slide-jira" id="s3">
+  <div class="eyebrow" style="color:var(--jira);">O que é</div>
+  <div class="slide-title">Jira</div>
+  <div class="slide-subtitle">O <em>board do time</em> — onde o trabalho é planejado, executado e rastreado.</div>
+
+  <div class="grid-3">
+    <div class="card card-jira">
+      <div class="card-icon icon-jira">🎯</div>
+      <h3>O que é</h3>
+      <p>Uma plataforma de gestão de projetos ágeis da Atlassian. No Jira, o trabalho é quebrado em <strong>cards</strong> (épicos, histórias, tarefas) que ficam visíveis para todo o time em um <strong>board</strong> com colunas de status.</p>
+    </div>
+    <div class="card card-jira">
+      <div class="card-icon icon-jira">⚡</div>
+      <h3>Como funciona</h3>
+      <p>O trabalho é organizado em <strong>Sprints</strong> (ciclos semanais para o nosso time). Cada sprint tem uma capacidade de <strong>35 pontos</strong>. Cada card tem pontos de esforço para controlar carga. O board mostra o que está To Do → In Progress → Done.</p>
+    </div>
+    <div class="card card-jira">
+      <div class="card-icon icon-jira">📊</div>
+      <h3>Por que usar</h3>
+      <p>Sem Jira, o time não sabe o que cada pessoa está fazendo, não tem visibilidade de sobrecarga, e as semanas passam sem clareza do que foi realmente entregue. Com Jira, tudo fica visível, priorizado e rastreável.</p>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="grid-auto" style="margin-top:4px;">
+    <div class="big-stat">
+      <span class="big-num" style="color:var(--jira);">35</span>
+      <div class="big-label">pontos por sprint<br>(capacidade semanal do time)</div>
+    </div>
+    <div class="big-stat">
+      <span class="big-num" style="color:var(--epic);">Épico</span>
+      <div class="big-label">= Iniciativa estratégica<br>(ex: Full Funnel por ICP)</div>
+    </div>
+    <div class="big-stat">
+      <span class="big-num" style="color:var(--story);">História</span>
+      <div class="big-label">= Entregável de impacto<br>(ex: Implementar Sinais)</div>
+    </div>
+    <div class="big-stat">
+      <span class="big-num" style="color:var(--task);">Tarefa</span>
+      <div class="big-label">= Ação concreta<br>(ex: Criar tag de ativação)</div>
+    </div>
+  </div>
+  <div class="slide-num-badge">03 / 10</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     SLIDE 4 — OS 3 NÍVEIS + FIO CONDUTOR
+══════════════════════════════════════════════════ -->
+<div class="slide slide-neutral" id="s4">
+  <div class="eyebrow">O ponto mais importante</div>
+  <div class="slide-title">Os <em>3 Níveis</em> que<br>conectam tudo</div>
+  <div class="slide-subtitle">Toda tarefa no Jira deve responder: <em>"Isso serve a qual alavanca — e essa alavanca serve a qual meta do negócio?"</em></div>
+
+  <div class="layout-2col" style="align-items:start;gap:32px;">
+
+    <!-- CADEIA DOS 3 NÍVEIS -->
+    <div>
+      <div style="display:flex;flex-direction:column;gap:0;">
+
+        <div style="background:var(--ink);color:#fff;border-radius:12px 12px 0 0;padding:18px 22px;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;opacity:.5;margin-bottom:6px;">Nível 1 — Estratégico</div>
+          <div style="font-size:16px;font-weight:800;margin-bottom:4px;">Plano Anual + OKRs do Negócio</div>
+          <div style="font-size:12px;opacity:.6;line-height:1.5;">Onde queremos chegar e por quê<br>→ Documento: Confluence / Planejamento Anual</div>
+        </div>
+
+        <div style="display:flex;justify-content:center;padding:6px 0;background:linear-gradient(var(--ink),var(--epic));width:3px;margin:0 auto;height:28px;border-radius:0;"></div>
+        <div style="text-align:center;font-size:20px;margin:-8px 0;color:var(--ink-faint);">↓</div>
+
+        <div style="background:var(--epic);color:#fff;padding:18px 22px;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;opacity:.6;margin-bottom:6px;">Nível 2 — Tático</div>
+          <div style="font-size:16px;font-weight:800;margin-bottom:4px;">Plano de Mídia Trimestral + Alavancas</div>
+          <div style="font-size:12px;opacity:.75;line-height:1.5;">Quais frentes e hipóteses vamos trabalhar para atingir a meta<br>→ Documento: Confluence / Planejamento Trimestral<br>→ Jira: <strong>Épicos</strong></div>
+        </div>
+
+        <div style="text-align:center;font-size:20px;margin:0;color:var(--ink-faint);">↓</div>
+
+        <div style="background:var(--story);color:#fff;border-radius:0 0 12px 12px;padding:18px 22px;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;opacity:.6;margin-bottom:6px;">Nível 3 — Operacional</div>
+          <div style="font-size:16px;font-weight:800;margin-bottom:4px;">Tarefas Semanais no Jira</div>
+          <div style="font-size:12px;opacity:.85;line-height:1.5;">O que cada pessoa fará essa semana para avançar nas alavancas<br>→ Ferramenta: Jira (sprints semanais)<br>→ Jira: <strong>Histórias → Tarefas</strong></div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;background:rgba(101,84,192,.08);border:1px solid rgba(101,84,192,.2);border-radius:8px;padding:12px 14px;font-size:12px;color:var(--ink-mid);line-height:1.5;">
+        👤 <strong style="color:var(--ink);">Matheus Tavares</strong> é o owner da cadeia — garante que os Épicos do Jira cobrem as alavancas do Confluence e que nenhuma prioridade estratégica fica órfã de execução.
+      </div>
+    </div>
+
+    <!-- FIO CONDUTOR: DA META À TAREFA -->
+    <div>
+      <div class="section-label" style="margin-bottom:14px;">O fio condutor — da meta à tarefa</div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+
+        <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:flex-start;">
+          <div style="width:8px;height:8px;border-radius:50%;background:var(--ink);margin-top:5px;flex-shrink:0;"></div>
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--ink-light);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px;">Meta do Negócio</div>
+            <div style="font-size:13px;font-weight:600;color:var(--ink);">"X New Payments com CAC ≤ R$Y e % ICP ≥ Z"</div>
+            <div style="font-size:11px;color:var(--ink-light);margin-top:2px;">📚 Confluence → Planejamento Anual</div>
+          </div>
+        </div>
+
+        <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:flex-start;background:rgba(101,84,192,.03);">
+          <div style="width:8px;height:8px;border-radius:50%;background:var(--epic);margin-top:5px;flex-shrink:0;"></div>
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--epic);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px;">OKR do Trimestre · Épico no Jira</div>
+            <div style="font-size:13px;font-weight:600;color:var(--ink);">"Aumentar volume de aquisição via Performance em Q2"</div>
+            <div style="font-size:11px;color:var(--ink-light);margin-top:2px;">📚 Confluence → Planejamento Trimestral<br>🎯 Jira: Épico <span style="background:var(--epic-light);color:var(--epic);padding:1px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;">[Q2] Aumentar NPs via Performance</span></div>
+          </div>
+        </div>
+
+        <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:flex-start;background:rgba(0,135,90,.03);">
+          <div style="width:8px;height:8px;border-radius:50%;background:var(--story);margin-top:5px;flex-shrink:0;"></div>
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--story);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px;">Alavanca Tática · História no Jira</div>
+            <div style="font-size:13px;font-weight:600;color:var(--ink);">"Escalar NoBrand Search + pMax para compensar sub-investimento de Q1"</div>
+            <div style="font-size:11px;color:var(--ink-light);margin-top:2px;">📚 Confluence → Plano de Mídia Mensal<br>🎯 Jira: História <span style="background:var(--story-light);color:var(--story);padding:1px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;">Escala pMax — setup, testes e otimização Q2</span></div>
+          </div>
+        </div>
+
+        <div style="padding:14px 18px;display:flex;gap:12px;align-items:flex-start;background:rgba(255,139,0,.03);">
+          <div style="width:8px;height:8px;border-radius:50%;background:var(--task);margin-top:5px;flex-shrink:0;"></div>
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--task);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px;">Tarefas Semanais · Sprint S20·2026</div>
+            <div style="font-size:12px;color:var(--ink);line-height:1.8;">
+              <span style="background:var(--task-light);color:var(--task);padding:1px 7px;border-radius:4px;font-family:'JetBrains Mono',monospace;display:inline-block;margin:2px 0;">Criar estrutura de campanhas pMax por ICP · 3 pts</span><br>
+              <span style="background:var(--task-light);color:var(--task);padding:1px 7px;border-radius:4px;font-family:'JetBrains Mono',monospace;display:inline-block;margin:2px 0;">Definir estratégia de bid: tROAS vs Max Conv · 2 pts</span><br>
+              <span style="background:var(--task-light);color:var(--task);padding:1px 7px;border-radius:4px;font-family:'JetBrains Mono',monospace;display:inline-block;margin:2px 0;">Subir criativos pMax ICP1 — versões A e B · 2 pts</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="callout callout-orange" style="margin-top:14px;">
+        <span class="callout-icon">🔁</span>
+        <div class="callout-body">
+          Qualquer pessoa do time deve conseguir percorrer esse fio <strong>nos dois sentidos</strong>: de cima para baixo (do OKR à tarefa) e de baixo para cima (de qualquer tarefa ao OKR que ela serve). Isso é o que transforma o Jira de to-do list em instrumento de gestão estratégica.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num-badge">04 / 11</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     SLIDE 5 — CONFLUENCE PARA PERFORMANCE
+══════════════════════════════════════════════════ -->
+<div class="slide slide-conf" id="s5">
+  <div class="eyebrow" style="color:var(--conf);">Confluence na prática</div>
+  <div class="slide-title">Estrutura de Documentação<br><em>do Time de Performance</em></div>
+
+  <div class="layout-2col">
+    <div>
+      <div class="section-label" style="margin-bottom:14px;">Hierarquia de páginas do Space</div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;">
+        <div style="font-size:12px;line-height:2.1;font-family:'JetBrains Mono',monospace;color:var(--ink-mid);">
+          📁 <strong style="color:var(--ink);">Performance Marketing Brasil</strong><br>
+          &nbsp;&nbsp;│<br>
+          &nbsp;&nbsp;├── 📋 <strong style="color:var(--conf);">Planejamento Anual 2026</strong><br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;├── Estratégia e OKRs do Ano<br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;├── Budget Anual por Canal<br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;└── Roadmap de Iniciativas 2026<br>
+          &nbsp;&nbsp;│<br>
+          &nbsp;&nbsp;├── 📆 <strong style="color:var(--conf);">Q2 2026 (Abr–Jun)</strong><br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;├── Plano de Mídia Q2<br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;├── Big Bets do Trimestre<br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;├── OKRs Q2 + Targets por Canal<br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;└── Retrospectiva Q1<br>
+          &nbsp;&nbsp;│<br>
+          &nbsp;&nbsp;├── 🗓️ <strong style="color:var(--conf);">Mensal</strong><br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;├── Plano de Mídia — Abril 2026<br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;├── Plano de Mídia — Maio 2026<br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;└── Plano de Mídia — Junho 2026<br>
+          &nbsp;&nbsp;│<br>
+          &nbsp;&nbsp;├── 📚 <strong style="color:var(--conf);">Processos & Referência</strong><br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;├── Framework RACI<br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;├── Cadência de Rituais e Reporting<br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;├── SLAs entre Áreas<br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;├── Guia de Naming Convention<br>
+          &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;└── Guia Jira + Confluence (este doc)<br>
+          &nbsp;&nbsp;│<br>
+          &nbsp;&nbsp;└── 👥 <strong style="color:var(--conf);">Time</strong><br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── RCFs por Função<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── Onboardings
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label" style="margin-bottom:14px;">O que vai em cada nível</div>
+
+      <div class="card" style="margin-bottom:10px;border-left:3px solid var(--ink);">
+        <h3 style="font-size:13px;">📋 Planejamento Anual</h3>
+        <p>Escrito uma vez por ano, atualizado em cada QBR. Estratégia macro, OKRs do ano, budget total, roadmap de iniciativas, metas de NPs/CAC/CVR.</p>
+      </div>
+
+      <div class="card" style="margin-bottom:10px;border-left:3px solid var(--epic);">
+        <h3 style="font-size:13px;">📆 Planejamento Trimestral</h3>
+        <p>Escrito na última semana do Q anterior, atualizado no início de cada mês. Plano de mídia detalhado, big bets, alavancas, cenários e ownership por frente.</p>
+      </div>
+
+      <div class="card" style="margin-bottom:10px;border-left:3px solid var(--story);">
+        <h3 style="font-size:13px;">🗓️ Planejamento Mensal</h3>
+        <p>Escrito na última semana do mês anterior. Contém: budget executado vs planejado, forecast, alavancas priorizadas, criativos em produção, riscos e dependências.</p>
+      </div>
+
+      <div class="callout callout-blue" style="margin-top:4px;">
+        <span class="callout-icon">📌</span>
+        <div class="callout-body">
+          <strong>Regra de ouro:</strong> Toda iniciativa estratégica vive no Confluence <em>antes</em> de virar Épico no Jira. Não criamos Épicos sem contexto documentado e alavanca identificada.
+        </div>
+      </div>
+
+      <div class="callout callout-red" style="margin-top:8px;">
+        <span class="callout-icon">🔴</span>
+        <div class="callout-body">
+          <strong>Confluence é vivo, não é arquivo.</strong> Documentos de planejamento são atualizados mensalmente. Se estão desatualizados, não têm valor.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num-badge">05 / 11</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     SLIDE 6 — METODOLOGIA ÁGIL
+══════════════════════════════════════════════════ -->
+<div class="slide slide-epic" id="s6">
+  <div class="eyebrow" style="color:var(--epic);">Metodologia</div>
+  <div class="slide-title"><em>Ágil</em> na<br>Performance</div>
+  <div class="slide-subtitle">Como quebrar o trabalho em níveis — do estratégico ao operacional — com clareza de impacto.</div>
+
+  <div class="layout-35-65">
+    <div>
+      <div class="section-label">Os 4 níveis</div>
+
+      <div class="card" style="margin-bottom:12px;border-left:4px solid var(--epic);">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span class="pill pill-epic">⬡ Épico</span>
+        </div>
+        <p style="font-size:13px;">Grande iniciativa estratégica (meses). Tem OKR associado. Agrupa várias histórias.</p>
+      </div>
+
+      <div class="card" style="margin-bottom:12px;border-left:4px solid var(--story);">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span class="pill pill-story">▶ História</span>
+        </div>
+        <p style="font-size:13px;">Entregável de impacto (semanas). "Como [persona], quero [ação] para [resultado]". Tem critérios de aceite.</p>
+      </div>
+
+      <div class="card" style="margin-bottom:12px;border-left:4px solid var(--task);">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span class="pill pill-task">✓ Tarefa</span>
+        </div>
+        <p style="font-size:13px;">Ação concreta (dias). Execução dentro de uma história. Tem responsável e estimativa de esforço.</p>
+      </div>
+
+      <div class="card" style="border-left:4px solid var(--sub);">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span class="pill pill-sub">⤵ Subtarefa</span>
+        </div>
+        <p style="font-size:13px;">Micro-ação dentro de uma tarefa. Usada para checklist interno ou quebra de trabalho técnico.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label" style="margin-bottom:14px;">Exemplo real — Q2 Performance</div>
+
+      <div class="tree">
+        <div class="tree-node tn-epic">
+          <div class="tree-node-icon">⬡</div>
+          <div class="tree-node-content">
+            <h4>ÉPICO — Jornada Full-Funnel por ICP</h4>
+            <p>Construir funis completos e personalizados para ICP1 e ICP2 em todas as etapas (ToFu → BoFu → Pós-Trial), conectando canais, criativos e sinais de qualidade.</p>
+          </div>
+          <span class="pts" style="background:var(--epic-light);color:var(--epic);">Q2</span>
+        </div>
+
+        <div class="tree-node tn-story">
+          <div class="tree-node-icon">▶</div>
+          <div class="tree-node-content">
+            <h4>HISTÓRIA — Implementar Sinais de Qualidade</h4>
+            <p>Como analista de performance, quero enviar ICP score e NP como eventos de conversão offline para que o algoritmo priorize tráfego de maior qualidade.</p>
+          </div>
+          <span class="pts">8 pts</span>
+        </div>
+
+        <div class="tree-node tn-task">
+          <div class="tree-node-icon">✓</div>
+          <div class="tree-node-content">
+            <h4>TAREFA — Criar tag de ativação no GTM</h4>
+            <p>Configurar evento "trial_ativado" no Google Tag Manager quando merchant acessa o painel pela 1ª vez após signup. Validar via GTM Preview antes de publicar.</p>
+          </div>
+          <span class="pts">3 pts</span>
+        </div>
+
+        <div class="tree-node tn-sub">
+          <div class="tree-node-icon">⤵</div>
+          <div class="tree-node-content">
+            <h4>SUBTAREFA — Validar disparo em staging</h4>
+            <p>Testar em ambiente de staging antes da publicação. Confirmar que sessionId está sendo enviado corretamente.</p>
+          </div>
+          <span class="pts">1 pt</span>
+        </div>
+
+        <div class="tree-node tn-task">
+          <div class="tree-node-icon">✓</div>
+          <div class="tree-node-content">
+            <h4>TAREFA — Configurar Offline Conversion Import no Google Ads</h4>
+            <p>Importar evento "new_payment" como conversão offline com delay de 7 dias via planilha/API. Definir conversion value: ICP1=3x, ICP2=2x.</p>
+          </div>
+          <span class="pts">3 pts</span>
+        </div>
+
+        <div class="tree-node tn-task">
+          <div class="tree-node-icon">✓</div>
+          <div class="tree-node-content">
+            <h4>TAREFA — Implementar CAPI no Meta com eventos pós-trial</h4>
+            <p>Ativar Conversions API para enviar Ativação + ICP Score + First Payment ao Meta. Validar via Events Manager.</p>
+          </div>
+          <span class="pts">2 pts</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num-badge">06 / 11</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     SLIDE 6b — OKRs Q2 + PAPÉIS NO PROCESSO
+══════════════════════════════════════════════════ -->
+<div class="slide slide-neutral" id="s6b">
+  <div class="eyebrow" style="color:var(--epic);">Q2 2026 — O que orienta o time</div>
+  <div class="slide-title">OKRs do Trimestre<br><em>& Papéis no Processo</em></div>
+  <div class="slide-subtitle">Os Épicos do Jira derivam diretamente destes OKRs. Cada Histórica é uma alavanca para atingi-los.</div>
+
+  <div class="layout-2col">
+    <div>
+      <div class="section-label" style="margin-bottom:12px;">OKRs Q2 2026 → Épicos no Jira</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>OKR (= Épico)</th>
+              <th>Owner</th>
+              <th>Indicador-chave</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="td-strong">Aumentar descoberta da marca</td>
+              <td>Matheus Neves</td>
+              <td class="td-blue">Branded searches → trials qualificados</td>
+            </tr>
+            <tr>
+              <td class="td-strong">Aumentar volume de aquisição via Performance</td>
+              <td>André + Matheus T.</td>
+              <td class="td-green">NPs dentro do CAC target</td>
+            </tr>
+            <tr>
+              <td class="td-strong">Aumentar qualidade da aquisição (ICP)</td>
+              <td>Matheus Tavares</td>
+              <td class="td-purple">% ICP1/ICP2 nos trials ↑</td>
+            </tr>
+            <tr>
+              <td class="td-strong">Garantir SERP Domination</td>
+              <td>André</td>
+              <td class="td-blue">Impression Share Brand > 95%</td>
+            </tr>
+            <tr>
+              <td class="td-strong">Aumentar qualidade de leads MoFu</td>
+              <td>André</td>
+              <td class="td-green">%ICP1 Leads > 3,3%</td>
+            </tr>
+            <tr>
+              <td class="td-strong">Aumentar volume Sales-Led & Indirect</td>
+              <td>Ayslla</td>
+              <td class="td-yellow">NPs via canais parceiros</td>
+            </tr>
+            <tr>
+              <td class="td-strong">Amplificar EnP e D2C</td>
+              <td>Matheus Neves</td>
+              <td class="td-blue">Trials via eventos e academia</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label" style="margin-bottom:12px;">Papéis no processo Jira + Confluence</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+
+        <div style="background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--epic);border-radius:8px;padding:14px 16px;">
+          <div style="font-size:13px;font-weight:700;color:var(--ink);margin-bottom:4px;">👤 Matheus Tavares — Owner do processo</div>
+          <p style="font-size:12px;color:var(--ink-mid);line-height:1.5;">Cria e mantém Épicos alinhados ao plano trimestral. Cria Histórias com as alavancas táticas. Verifica coerência estratégica no Planning. Reporta saúde do processo para Mari. <strong style="color:var(--ink);">Responsável por garantir que nenhuma alavanca fique órfã de execução.</strong></p>
+        </div>
+
+        <div style="background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--conf);border-radius:8px;padding:14px 16px;">
+          <div style="font-size:13px;font-weight:700;color:var(--ink);margin-bottom:4px;">👤 Mari Duran — Aprovação</div>
+          <p style="font-size:12px;color:var(--ink-mid);line-height:1.5;">Aprova Épicos. Resolve conflitos de priorização. Garante que o plano no Confluence reflita o que está sendo executado no Jira.</p>
+        </div>
+
+        <div style="background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--story);border-radius:8px;padding:14px 16px;">
+          <div style="font-size:13px;font-weight:700;color:var(--ink);margin-bottom:4px;">👥 André, Ayslla, Matheus Neves — Execução</div>
+          <p style="font-size:12px;color:var(--ink-mid);line-height:1.5;">Criam tarefas semanais. Conectam às Histórias correspondentes. Atualizam status durante a sprint. Mantêm o board em dia.</p>
+        </div>
+
+        <div class="callout callout-orange" style="margin-top:4px;">
+          <span class="callout-icon">📋</span>
+          <div class="callout-body">
+            <strong>Responsabilidade de criação:</strong> Épicos = Matheus T. + aprovação Mari (antes do Q). Histórias = Matheus T. + analista da frente (início do mês). Tarefas = cada pessoa (toda segunda).
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num-badge">06b / 11</div>
+
+<!-- ══════════════════════════════════════════════════
+     SLIDE 7 — JIRA PARA PERFORMANCE (capacity)
+══════════════════════════════════════════════════ -->
+<div class="slide slide-sprint" id="s7">
+  <div class="eyebrow" style="color:var(--jira);">Jira na prática</div>
+  <div class="slide-title">Eficiência,<br><em>Capacity & Prioridade</em></div>
+  <div class="slide-subtitle">Sprint planejada com <strong>35 pontos</strong> + 5 de buffer para imprevistos. 1 ponto = 1 hora. Capacity visível, overwork impossível de esconder.</div>
+
+  <div class="layout-2col">
+    <div>
+      <div class="section-label" style="margin-bottom:14px;">Capacity individual — Sprint semanal</div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:16px;">
+        <div style="font-size:13px;font-weight:700;margin-bottom:2px;color:var(--ink);">Capacidade semanal: 40 pontos por pessoa</div>
+        <div style="font-size:12px;color:var(--ink-light);margin-bottom:14px;">1 ponto = 1 hora de trabalho · semana de 40h</div>
+
+        <!-- Legenda visual das faixas -->
+        <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">
+          <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-mid);">
+            <span style="width:28px;height:7px;border-radius:3px;background:var(--green);display:inline-block;"></span>Sprint planejada (35 pts)
+          </span>
+          <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-mid);">
+            <span style="width:12px;height:7px;border-radius:3px;background:var(--yellow);display:inline-block;"></span>Buffer imprevistos (+5 pts)
+          </span>
+          <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-mid);">
+            <span style="width:12px;height:7px;border-radius:3px;background:var(--sub);display:inline-block;"></span>Overwork (> 40 pts) ⚠️
+          </span>
+        </div>
+
+        <!-- Barra André -->
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">
+            <span>André</span><span style="color:var(--ink-light);font-weight:400;">35 planejados · 5 buffer</span>
+          </div>
+          <div style="height:8px;background:#eee;border-radius:4px;overflow:hidden;display:flex;">
+            <div style="width:87.5%;background:var(--green);border-radius:4px 0 0 4px;"></div>
+            <div style="width:12.5%;background:var(--yellow);border-radius:0 4px 4px 0;"></div>
+          </div>
+        </div>
+        <!-- Barra Matheus T. -->
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">
+            <span>Matheus T.</span><span style="color:var(--ink-light);font-weight:400;">35 planejados · 5 buffer</span>
+          </div>
+          <div style="height:8px;background:#eee;border-radius:4px;overflow:hidden;display:flex;">
+            <div style="width:87.5%;background:var(--green);border-radius:4px 0 0 4px;"></div>
+            <div style="width:12.5%;background:var(--yellow);border-radius:0 4px 4px 0;"></div>
+          </div>
+        </div>
+        <!-- Barra Ayslla -->
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">
+            <span>Ayslla</span><span style="color:var(--ink-light);font-weight:400;">35 planejados · 5 buffer</span>
+          </div>
+          <div style="height:8px;background:#eee;border-radius:4px;overflow:hidden;display:flex;">
+            <div style="width:87.5%;background:var(--green);border-radius:4px 0 0 4px;"></div>
+            <div style="width:12.5%;background:var(--yellow);border-radius:0 4px 4px 0;"></div>
+          </div>
+        </div>
+        <!-- Barra Matheus L. -->
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">
+            <span>Matheus L.</span><span style="color:var(--ink-light);font-weight:400;">35 planejados · 5 buffer</span>
+          </div>
+          <div style="height:8px;background:#eee;border-radius:4px;overflow:hidden;display:flex;">
+            <div style="width:87.5%;background:var(--green);border-radius:4px 0 0 4px;"></div>
+            <div style="width:12.5%;background:var(--yellow);border-radius:0 4px 4px 0;"></div>
+          </div>
+        </div>
+        <!-- Barra Mari -->
+        <div style="margin-bottom:4px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;">
+            <span>Mari (Head)</span><span style="color:var(--ink-light);font-weight:400;">35 planejados · 5 buffer</span>
+          </div>
+          <div style="height:8px;background:#eee;border-radius:4px;overflow:hidden;display:flex;">
+            <div style="width:87.5%;background:var(--green);border-radius:4px 0 0 4px;"></div>
+            <div style="width:12.5%;background:var(--yellow);border-radius:0 4px 4px 0;"></div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:12px;color:var(--ink-mid);">Sprint planejada (por pessoa)</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--green);">35 pts planejados + 5 buffer ✓</span>
+        </div>
+      </div>
+
+      <div class="callout callout-orange">
+        <span class="callout-icon">⚖️</span>
+        <div class="callout-body">
+          <strong>1 ponto = 1 hora.</strong> A sprint é planejada com <strong>35 pontos</strong> na segunda-feira. Os <strong>5 pontos restantes ficam como buffer</strong> para tarefas imprevistas que surgem no decorrer da semana — requests urgentes, ajustes de campanha, demandas cross. Acima de 40 pts = overwork → escala para a líder.
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label" style="margin-bottom:14px;">Por que o Jira protege o time?</div>
+
+      <div class="card" style="margin-bottom:12px;">
+        <h3>🚫 Evita overwork invisível</h3>
+        <p>Sem um sistema, alguém pode estar com 60h de trabalho planejadas e ninguém sabe. Com o board, a sobrecarga fica visível antes de acontecer — e pode ser rebalanceada na segunda-feira no Planning.</p>
+      </div>
+
+      <div class="card" style="margin-bottom:12px;">
+        <h3>🎯 Força priorização real</h3>
+        <p>Com <strong>35 pts planejados</strong> na sprint, o time é obrigado a escolher o que entra. Isso garante que as tarefas de maior impacto (conectadas aos OKRs) ganham prioridade sobre o ruído operacional.</p>
+      </div>
+
+      <div class="card" style="margin-bottom:12px;">
+        <h3>📈 Gera visibilidade de progresso</h3>
+        <p>Na sexta-feira, o board mostra exatamente o que foi feito, o que ficou para trás e por quê. Sem feeling, sem "acho que avançamos". Dados objetivos de entrega.</p>
+      </div>
+
+      <div class="card">
+        <h3>🧩 Conecta atividade a impacto</h3>
+        <p>Toda tarefa está dentro de uma história (que tem impacto mensurável) dentro de um épico (que tem OKR). Nenhum card existe sem justificativa estratégica.</p>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num-badge">07 / 11</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     SLIDE 8 — COMO PREENCHER UM CARD
+══════════════════════════════════════════════════ -->
+<div class="slide slide-neutral" id="s8">
+  <div class="eyebrow">Jira na prática</div>
+  <div class="slide-title">Como preencher<br><em>um card corretamente</em></div>
+  <div class="slide-subtitle">Um card mal preenchido gera dúvida, retrabalho e atraso. Um card bem preenchido é autossuficiente.</div>
+
+  <div class="callout callout-blue" style="margin-bottom:20px;">
+    <span class="callout-icon">🚀</span>
+    <div class="callout-body">
+      <strong>Como começamos:</strong> Num primeiro momento, vamos popular o Jira com <strong>Tarefas e Subtarefas standalone</strong> — sem necessariamente linká-las a um item-mãe (História ou Épico). O importante é criar o hábito de registrar e estimar o trabalho. Com o tempo, naturalmente vamos conectando as tarefas às Histórias e aos Épicos à medida que a estrutura vai amadurecendo.
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- CARD HISTÓRIA -->
+    <div>
+      <div class="section-label" style="margin-bottom:8px;">Exemplo: Card de História</div>
+      <div class="jira-card">
+        <div class="jira-card-header">
+          <span class="pill pill-story">▶ História</span>
+          <span>PERF-142 · Implementar Sinais de Qualidade</span>
+        </div>
+        <div class="jira-card-body">
+          <div class="field-row">
+            <div class="field-label">Título / User Story</div>
+            <div class="field-value highlight">Como analista de performance, quero enviar sinais de qualidade (ICP score + NP) para o Google e Meta, para que o algoritmo priorize tráfego de alta intenção e melhore o CVR Trial→NP.</div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Épico</div>
+            <div class="field-value"><span class="pill pill-epic">⬡ [Q2] Aumentar qualidade da aquisição (ICP)</span></div>
+          </div>
+          <div class="field-row-2">
+            <div>
+              <div class="field-label">Categoria</div>
+              <div class="field-value">Otimização</div>
+            </div>
+            <div>
+              <div class="field-label">Indicador</div>
+              <div class="field-value">CVR Trial→NP</div>
+            </div>
+          </div>
+          <div class="field-row-2">
+            <div>
+              <div class="field-label">Responsável</div>
+              <div class="field-value">Matheus Tavares</div>
+            </div>
+            <div>
+              <div class="field-label">Story Points</div>
+              <div class="field-value">8 pts (8h)</div>
+            </div>
+          </div>
+          <div class="field-row-2">
+            <div>
+              <div class="field-label">Prioridade</div>
+              <div class="field-value">🔴 Alta</div>
+            </div>
+            <div>
+              <div class="field-label">Sprint</div>
+              <div class="field-value" style="font-family:'JetBrains Mono',monospace;">S20·2026</div>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Critério de Aceite</div>
+            <div class="field-value">✓ Tag "trial_ativado" disparando no GTM<br>✓ Offline conversion importada no Google Ads<br>✓ CAPI Meta enviando eventos pós-trial<br>✓ Conversion Value Rules: ICP1=3x, ICP2=2x</div>
+          </div>
+          <div class="field-row" style="margin-bottom:0">
+            <div class="field-label">Link Confluence</div>
+            <div class="field-value">🔗 Playbook Google Ads · Seção 3.3 — Sinais de Qualidade</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARD TAREFA -->
+    <div>
+      <div class="section-label" style="margin-bottom:8px;">Exemplo: Card de Tarefa</div>
+      <div class="jira-card">
+        <div class="jira-card-header" style="background:var(--task);">
+          <span class="pill pill-task">✓ Tarefa</span>
+          <span>PERF-143 · Criar tag de ativação no GTM</span>
+        </div>
+        <div class="jira-card-body">
+          <div class="field-row">
+            <div class="field-label">Descrição</div>
+            <div class="field-value">Configurar evento "trial_ativado" no GTM. Disparar quando merchant acessa o painel pela 1ª vez após signup (sessão_count = 1 AND is_first_login = true). Validar via GTM Preview antes de publicar.</div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Item-mãe</div>
+            <div class="field-value"><span class="pill pill-story">▶ PERF-142 — Implementar Sinais de Qualidade</span></div>
+          </div>
+          <div class="field-row-2">
+            <div>
+              <div class="field-label">Categoria</div>
+              <div class="field-value">Otimização</div>
+            </div>
+            <div>
+              <div class="field-label">Indicador</div>
+              <div class="field-value">CVR Trial→NP</div>
+            </div>
+          </div>
+          <div class="field-row-2">
+            <div>
+              <div class="field-label">Responsável</div>
+              <div class="field-value">André + Data</div>
+            </div>
+            <div>
+              <div class="field-label">Pts · Sprint</div>
+              <div class="field-value" style="font-family:'JetBrains Mono',monospace;">3 pts · S20·2026</div>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Definição de "Done"</div>
+            <div class="field-value">Tag publicada + evento visível no GA4 Real-Time + confirmado por Data antes da quinta</div>
+          </div>
+          <div class="field-row" style="margin-bottom:0">
+            <div class="field-label">Bloqueios / Dependências</div>
+            <div class="field-value">⚠️ Depende de Data liberar acesso ao GTM container de produção</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-top:12px;">
+        <div class="section-label" style="margin-bottom:10px;">Categorias de tarefas</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:11px;">
+          <div style="padding:4px 0;border-bottom:1px solid var(--border);color:var(--ink-mid);"><strong style="color:var(--sub);">BAU — Monitoramento</strong> · pacing, anomalias</div>
+          <div style="padding:4px 0;border-bottom:1px solid var(--border);color:var(--ink-mid);"><strong style="color:var(--sub);">BAU — Reporting</strong> · WBR, MBR</div>
+          <div style="padding:4px 0;border-bottom:1px solid var(--border);color:var(--ink-mid);"><strong style="color:var(--sub);">BAU — Operação</strong> · bids, upload criativos</div>
+          <div style="padding:4px 0;border-bottom:1px solid var(--border);color:var(--ink-mid);"><strong style="color:var(--task);">Otimização</strong> · mudança estrutural com hipótese</div>
+          <div style="padding:4px 0;border-bottom:1px solid var(--border);color:var(--ink-mid);"><strong style="color:var(--task);">Teste A/B</strong> · setup, acompanhamento, análise</div>
+          <div style="padding:4px 0;border-bottom:1px solid var(--border);color:var(--ink-mid);"><strong style="color:var(--story);">Discovery</strong> · pesquisa, benchmarking</div>
+          <div style="padding:4px 0;border-bottom:1px solid var(--border);color:var(--ink-mid);"><strong style="color:var(--story);">Criativo</strong> · brief, review, aprovação</div>
+          <div style="padding:4px 0;border-bottom:1px solid var(--border);color:var(--ink-mid);"><strong style="color:var(--conf);">Planejamento</strong> · plano de mídia, sprint</div>
+          <div style="padding:4px 0;border-bottom:1px solid var(--border);color:var(--ink-mid);"><strong style="color:var(--conf);">Processo</strong> · documentação, templates</div>
+          <div style="padding:4px 0;color:var(--ink-mid);"><strong style="color:var(--epic);">Reunião</strong> · apenas com output concreto</div>
+        </div>
+        <div style="margin-top:10px;font-size:11px;color:var(--ink-light);border-top:1px solid var(--border);padding-top:8px;">
+          🗓️ <strong>Nomenclatura de sprint:</strong> <span style="font-family:'JetBrains Mono',monospace;background:var(--surface2,#f5f2ec);padding:1px 6px;border-radius:4px;">S20·2026</span> = semana 20 do ano 2026 (número ISO). Reuniões de rotina sem output não precisam ser registradas no Jira.
+        </div>
+      </div>
+
+      <div class="callout callout-green" style="margin-top:12px;">
+        <span class="callout-icon">✅</span>
+        <div class="callout-body">
+          <strong>Card bem preenchido = autonomia total.</strong> Quem pega a tarefa sabe o quê, o porquê, qual número vai mover, como validar e o que bloqueia. Isso é respeito ao tempo do time.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num-badge">08 / 11</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     SLIDE 9 — RITUAIS SEMANAIS
+══════════════════════════════════════════════════ -->
+<div class="slide slide-dark" id="s9">
+  <div class="eyebrow" style="color:rgba(255,255,255,.4);">O Jira no ritmo do time</div>
+  <div class="slide-title" style="color:#f0ece4;">A <em style="color:#a89fe8;">semana</em><br>do time de Performance</div>
+  <div class="slide-subtitle" style="color:rgba(255,255,255,.55);">Cada ritual tem um propósito claro e usa o Jira como ferramenta central de coordenação.</div>
+
+  <div style="display:flex;flex-direction:column;gap:14px;margin-top:4px;">
+
+    <!-- WBR / MBR -->
+    <div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-left:4px solid #a0a0a0;border-radius:12px;padding:18px 22px;display:flex;align-items:flex-start;gap:20px;">
+      <div style="background:#3a3a3a;border-radius:8px;padding:8px 14px;text-align:center;min-width:72px;flex-shrink:0;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.7;color:#fff;">SEG</div>
+        <div style="font-size:13px;font-weight:800;color:#fff;margin-top:2px;">WBR / MBR</div>
+      </div>
+      <div>
+        <h4 style="font-size:16px;font-weight:700;color:#f0ece4;margin-bottom:4px;">Acompanhamento de Resultados — separado da Planning</h4>
+        <p style="font-size:13px;color:rgba(255,255,255,.6);line-height:1.6;">Na segunda-feira, antes do Planning, o time atualiza o documento de Performance com os dados da semana (WBR) ou do mês (MBR). Cada pessoa preenche <strong style="color:#f0ece4;">Highlights, Lowlights, Aprendizados/Bloqueios e Plano de Ação</strong> da sua frente. São análises iniciais — a profundidade vem na quinta-feira.</p>
+        <div style="margin-top:10px;">
+          <div style="font-size:11px;font-weight:700;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Frentes que preenchem o documento</div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;">
+            <span class="tag" style="background:rgba(160,160,160,.15);color:rgba(255,255,255,.7);">ToFu</span>
+            <span class="tag" style="background:rgba(160,160,160,.15);color:rgba(255,255,255,.7);">MoFu</span>
+            <span class="tag" style="background:rgba(160,160,160,.15);color:rgba(255,255,255,.7);">BoFu</span>
+            <span class="tag" style="background:rgba(160,160,160,.15);color:rgba(255,255,255,.7);">Mid-Market</span>
+            <span class="tag" style="background:rgba(160,160,160,.15);color:rgba(255,255,255,.7);">Afiliados</span>
+            <span class="tag" style="background:rgba(160,160,160,.15);color:rgba(255,255,255,.7);">Agências</span>
+            <span class="tag" style="background:rgba(160,160,160,.15);color:rgba(255,255,255,.7);">EnP</span>
+            <span class="tag" style="background:rgba(160,160,160,.15);color:rgba(255,255,255,.7);">D2C</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETA SEPARADORA -->
+    <div style="display:flex;align-items:center;gap:10px;padding:0 22px;">
+      <div style="flex:1;height:1px;background:rgba(255,255,255,.08);"></div>
+      <div style="font-size:11px;color:rgba(255,255,255,.25);font-family:'JetBrains Mono',monospace;letter-spacing:1px;white-space:nowrap;">⬇ em seguida</div>
+      <div style="flex:1;height:1px;background:rgba(255,255,255,.08);"></div>
+    </div>
+
+    <!-- PLANNING -->
+    <div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--epic);border-radius:12px;padding:18px 22px;display:flex;align-items:flex-start;gap:20px;">
+      <div style="background:var(--epic);border-radius:8px;padding:8px 14px;text-align:center;min-width:72px;flex-shrink:0;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.7;color:#fff;">SEG</div>
+        <div style="font-size:15px;font-weight:800;color:#fff;margin-top:2px;">Planning</div>
+      </div>
+      <div>
+        <h4 style="font-size:16px;font-weight:700;color:#f0ece4;margin-bottom:4px;">Sprint Planning — 30 min</h4>
+        <p style="font-size:13px;color:rgba(255,255,255,.6);line-height:1.6;">Com o board do Jira aberto, cada pessoa compartilha as tarefas que planejou para a semana. <strong style="color:#f0ece4;">Matheus Tavares verifica o alinhamento com as alavancas ativas</strong> — se uma tarefa não se conecta a uma alavanca priorizada, é questionada antes de entrar. O objetivo não é bloquear, é manter coerência estratégica. Sprint de <strong style="color:#f0ece4;">35 pts planejados + 5 de buffer</strong>.</p>
+        <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
+          <span class="tag" style="background:rgba(101,84,192,.25);color:#a89fe8;">Cada pessoa traz tarefas prontas</span>
+          <span class="tag" style="background:rgba(101,84,192,.25);color:#a89fe8;">Matheus T. verifica alinhamento estratégico</span>
+          <span class="tag" style="background:rgba(101,84,192,.25);color:#a89fe8;">35 pts planejados + 5 buffer</span>
+          <span class="tag" style="background:rgba(101,84,192,.25);color:#a89fe8;">Alinhar dependências</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--green);border-radius:12px;padding:18px 22px;display:flex;align-items:flex-start;gap:20px;">
+      <div style="background:var(--green);border-radius:8px;padding:8px 14px;text-align:center;min-width:72px;flex-shrink:0;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.7;color:#fff;">TER/QUA</div>
+        <div style="font-size:15px;font-weight:800;color:#fff;margin-top:2px;">Daily</div>
+      </div>
+      <div>
+        <h4 style="font-size:16px;font-weight:700;color:#f0ece4;margin-bottom:4px;">Daily — 30 min</h4>
+        <p style="font-size:13px;color:rgba(255,255,255,.6);line-height:1.6;">Com o board aberto: <strong style="color:#f0ece4;">(1) O que vou fazer hoje?</strong> <strong style="color:#f0ece4;">(2) O que preciso de ajuda?</strong> Não é reunião de status — é sincronismo e suporte mútuo. Esse espaço também pode ser usado para <strong style="color:#f0ece4;">compartilhar um tema relevante ao time inteiro</strong> — um aprendizado, uma ferramenta nova, uma referência de mercado. Quem vai apresentar avisa com antecedência para reservar tempo.</p>
+        <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
+          <span class="tag" style="background:rgba(0,135,90,.2);color:#6ee8b4;">O que farei hoje</span>
+          <span class="tag" style="background:rgba(0,135,90,.2);color:#6ee8b4;">Pedido de ajuda</span>
+          <span class="tag" style="background:rgba(0,135,90,.2);color:#6ee8b4;">Re-priorizar se necessário</span>
+          <span class="tag" style="background:rgba(0,135,90,.2);color:#6ee8b4;">Tema comum ao time (opcional)</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--conf);border-radius:12px;padding:18px 22px;display:flex;align-items:flex-start;gap:20px;">
+      <div style="background:var(--conf);border-radius:8px;padding:8px 14px;text-align:center;min-width:72px;flex-shrink:0;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.7;color:#fff;">QUI</div>
+        <div style="font-size:15px;font-weight:800;color:#fff;margin-top:2px;">Análise</div>
+      </div>
+      <div>
+        <h4 style="font-size:16px;font-weight:700;color:#f0ece4;margin-bottom:4px;">Reunião de Análises — 45–60 min</h4>
+        <p style="font-size:13px;color:rgba(255,255,255,.6);line-height:1.6;">A levantada de dados e hipóteses já acontece na segunda (WBR). A quinta é para <strong style="color:#f0ece4;">apresentar análises pré-preparadas</strong>, que foram mapeadas no WBR de segunda, com o objetivo de <strong style="color:#f0ece4;">explicar o porquê dos números</strong>: o que causou o resultado, qual a hipótese mais provável, e qual é a implicação para a estratégia. Cada analista apresenta as análises da sua frente com narrativa clara. Decisões de ajuste são tomadas aqui e documentadas no Confluence.</p>
+        <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
+          <span class="tag" style="background:rgba(0,82,204,.2);color:#7ab3ff;">Análises pré-informadas</span>
+          <span class="tag" style="background:rgba(0,82,204,.2);color:#7ab3ff;">Explicar o porquê dos números</span>
+          <span class="tag" style="background:rgba(0,82,204,.2);color:#7ab3ff;">Hipóteses de causa</span>
+          <span class="tag" style="background:rgba(0,82,204,.2);color:#7ab3ff;">Decisões de otimização</span>
+          <span class="tag" style="background:rgba(0,82,204,.2);color:#7ab3ff;">Novas tarefas no Jira</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--task);border-radius:12px;padding:18px 22px;display:flex;align-items:flex-start;gap:20px;">
+      <div style="background:var(--task);border-radius:8px;padding:8px 14px;text-align:center;min-width:72px;flex-shrink:0;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.7;color:#fff;">SEX</div>
+        <div style="font-size:15px;font-weight:800;color:#fff;margin-top:2px;">Review</div>
+      </div>
+      <div>
+        <h4 style="font-size:16px;font-weight:700;color:#f0ece4;margin-bottom:4px;">Sprint Review — 30 min</h4>
+        <p style="font-size:13px;color:rgba(255,255,255,.6);line-height:1.6;">Fechamento da semana. Com o board: <strong style="color:#f0ece4;">o que foi feito</strong>, <strong style="color:#f0ece4;">o que não foi e por quê</strong>, <strong style="color:#f0ece4;">qual impacto foi gerado</strong>, <strong style="color:#f0ece4;">qual é o avanço em cada épico</strong>. Tarefas não concluídas são movidas de volta para Priorizada ou Backlog com comentário do motivo — nunca ficam em "Em Andamento" indefinidamente. Learnings importantes vão para o Confluence.</p>
+        <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
+          <span class="tag" style="background:rgba(255,139,0,.2);color:#ffc96e;">Fechar tasks concluídas</span>
+          <span class="tag" style="background:rgba(255,139,0,.2);color:#ffc96e;">Mover não entregues + comentar motivo</span>
+          <span class="tag" style="background:rgba(255,139,0,.2);color:#ffc96e;">Registrar impacto gerado</span>
+          <span class="tag" style="background:rgba(255,139,0,.2);color:#ffc96e;">Documentar learnings</span>
+          <span class="tag" style="background:rgba(255,139,0,.2);color:#ffc96e;">Avançar épicos</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SPRINT RETRO -->
+    <div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-left:4px solid rgba(255,255,255,.2);border-radius:12px;padding:18px 22px;display:flex;align-items:flex-start;gap:20px;">
+      <div style="background:rgba(255,255,255,.1);border-radius:8px;padding:8px 14px;text-align:center;min-width:72px;flex-shrink:0;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.7;color:#fff;">ÚLT. SEX</div>
+        <div style="font-size:13px;font-weight:800;color:#fff;margin-top:2px;">Retro</div>
+      </div>
+      <div>
+        <h4 style="font-size:16px;font-weight:700;color:#f0ece4;margin-bottom:4px;">Sprint Retro — 30 min · última sexta do mês</h4>
+        <p style="font-size:13px;color:rgba(255,255,255,.6);line-height:1.6;">Uma vez por mês, na última sexta. O time olha para o mês inteiro: <strong style="color:#f0ece4;">o que funcionou?</strong> <strong style="color:#f0ece4;">O que travou?</strong> <strong style="color:#f0ece4;">O que melhorar no próximo mês?</strong> Matheus Tavares apresenta o resumo de saúde do processo — velocidade média (pontos planejados vs. entregues), Épicos avançados, alavancas sem cobertura. Uma sprint não concluída não é fracasso — é dado.</p>
+        <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
+          <span class="tag" style="background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);">O que funcionou no mês</span>
+          <span class="tag" style="background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);">O que travou</span>
+          <span class="tag" style="background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);">Velocidade: pts planejados vs entregues</span>
+          <span class="tag" style="background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);">Ajustes para o próximo mês</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <div class="slide-num-badge" style="color:rgba(255,255,255,.2);">09 / 11</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     SLIDE 10 — MAPA DE ALAVANCAS → ÉPICOS → HISTÓRIAS → TAREFAS
+══════════════════════════════════════════════════ -->
+<div class="slide slide-neutral" id="s10">
+  <div class="eyebrow">Q2 2026 — Mapa de Trabalho</div>
+  <div class="slide-title">Alavancas →<br><em>Épicos → Histórias → Tarefas</em></div>
+  <div class="slide-subtitle">As 5 grandes alavancas de Performance, desdobradas em iniciativas reais do Q2.</div>
+
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:4px;">
+
+    <!-- ALAVANCA 1: CRIATIVOS -->
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="background:var(--epic);color:#fff;border-radius:10px;padding:12px 14px;text-align:center;">
+        <div style="font-size:20px;margin-bottom:4px;">🎨</div>
+        <div style="font-size:13px;font-weight:800;letter-spacing:.3px;">CRIATIVOS</div>
+        <div style="font-size:10px;opacity:.75;margin-top:2px;">Épico</div>
+      </div>
+      <div style="background:var(--story-light);border:1px solid rgba(0,135,90,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--story);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">▶ História</div>
+        <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;">Pipeline AI-first de criativos</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.4;">
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Adotar deevid + Gemini + Canva como stack</div>
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Gerar 10–20 variações por conceito (vs 2–3 manual)</div>
+          <div style="padding:3px 0;">✓ Mapear criativo ideal por canal e ICP</div>
+        </div>
+      </div>
+      <div style="background:var(--story-light);border:1px solid rgba(0,135,90,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--story);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">▶ História</div>
+        <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;">Creative Playbook baseado em dados</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.4;">
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Criar doc vivo de conversão por tipo de criativo</div>
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Track Volume vs Track Qualidade (A/B estruturado)</div>
+          <div style="padding:3px 0;">✓ Briefings ICP1/ICP2 com messaging dor/solução</div>
+        </div>
+      </div>
+      <div style="background:var(--task-light);border:1px solid rgba(255,139,0,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--task);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">✓ Tarefas</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.5;">
+          <div>· Setup conta deevid (2 pts)</div>
+          <div>· Criar 1ª batch: 10 vars ICP1 (5 pts)</div>
+          <div>· Criar template de brief por ICP (3 pts)</div>
+          <div>· Demo Ads: vídeo + interativo NoBrand (8 pts)</div>
+          <div>· LPs customizadas ICP1 e ICP2 (8 pts)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALAVANCA 2: SINAIS -->
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="background:#0052CC;color:#fff;border-radius:10px;padding:12px 14px;text-align:center;">
+        <div style="font-size:20px;margin-bottom:4px;">📡</div>
+        <div style="font-size:13px;font-weight:800;letter-spacing:.3px;">SINAIS</div>
+        <div style="font-size:10px;opacity:.75;margin-top:2px;">Épico</div>
+      </div>
+      <div style="background:var(--story-light);border:1px solid rgba(0,135,90,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--story);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">▶ História</div>
+        <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;">Implementar sinais de qualidade</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.4;">
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Enhanced Conversions Google com eventos pós-trial</div>
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ CAPI Meta com ativação + ICP score + NP</div>
+          <div style="padding:3px 0;">✓ Offline conversion import NP (delay 7–14 dias)</div>
+        </div>
+      </div>
+      <div style="background:var(--story-light);border:1px solid rgba(0,135,90,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--story);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">▶ História</div>
+        <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;">Conversion value rules por ICP</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.4;">
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ ICP1 = 3x · ICP2 = 2x · Genérico = 1x</div>
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Algoritmo passa a priorizar trials de maior valor</div>
+          <div style="padding:3px 0;">✓ Validar learning period (Maio)</div>
+        </div>
+      </div>
+      <div style="background:var(--task-light);border:1px solid rgba(255,139,0,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--task);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">✓ Tarefas</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.5;">
+          <div>· Criar tag "trial_ativado" no GTM (3 pts)</div>
+          <div>· Setup offline conversion Google Ads (3 pts)</div>
+          <div>· Ativar CAPI no Meta (3 pts)</div>
+          <div>· Configurar value rules por ICP (2 pts)</div>
+          <div>· Validar Events Manager (2 pts)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALAVANCA 3: AUDIÊNCIAS -->
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="background:#00875A;color:#fff;border-radius:10px;padding:12px 14px;text-align:center;">
+        <div style="font-size:20px;margin-bottom:4px;">🎯</div>
+        <div style="font-size:13px;font-weight:800;letter-spacing:.3px;">AUDIÊNCIAS</div>
+        <div style="font-size:10px;opacity:.75;margin-top:2px;">Épico</div>
+      </div>
+      <div style="background:var(--story-light);border:1px solid rgba(0,135,90,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--story);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">▶ História</div>
+        <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;">Segmentação por ICP no pMax e Meta</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.4;">
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Asset groups pMax por ICP (3–5 grupos)</div>
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Customer Match de NPs por perfil</div>
+          <div style="padding:3px 0;">✓ Lookalike ICP1 vs Lookalike genérica</div>
+        </div>
+      </div>
+      <div style="background:var(--story-light);border:1px solid rgba(0,135,90,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--story);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">▶ História</div>
+        <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;">Retargeting dedicado pós-trial</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.4;">
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ D1–D3: inativo · D4–D7: logou s/ publicar</div>
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ D8–D14: trial expirado</div>
+          <div style="padding:3px 0;">✓ Mensagem e canal diferente por estágio</div>
+        </div>
+      </div>
+      <div style="background:var(--task-light);border:1px solid rgba(255,139,0,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--task);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">✓ Tarefas</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.5;">
+          <div>· Criar asset groups pMax ICP1/ICP2 (5 pts)</div>
+          <div>· Upload Customer Match NPs (2 pts)</div>
+          <div>· Criar audiências retargeting D1/D7/D14 (3 pts)</div>
+          <div>· Segmentar Lookalike ICP1 vs genérica (2 pts)</div>
+          <div>· Excluir não-ICP de camps. alto custo (2 pts)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALAVANCA 4: IA -->
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="background:#FF3C00;color:#fff;border-radius:10px;padding:12px 14px;text-align:center;">
+        <div style="font-size:20px;margin-bottom:4px;">🤖</div>
+        <div style="font-size:13px;font-weight:800;letter-spacing:.3px;">IA</div>
+        <div style="font-size:10px;opacity:.75;margin-top:2px;">Épico</div>
+      </div>
+      <div style="background:var(--story-light);border:1px solid rgba(0,135,90,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--story);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">▶ História</div>
+        <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;">Integrar IA em processos diários do time</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.4;">
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Cada pessoa usa IA em 2+ processos/dia</div>
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ IA para análise, briefs, copies e relatórios</div>
+          <div style="padding:3px 0;">✓ Guia de uso de IA documentado no Confluence</div>
+        </div>
+      </div>
+      <div style="background:var(--story-light);border:1px solid rgba(0,135,90,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--story);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">▶ História</div>
+        <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;">Automação de reporting com IA</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.4;">
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Análise automática de desvios semanais</div>
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Geração de hipóteses de causa automatizada</div>
+          <div style="padding:3px 0;">✓ Dashboard Claude + Tableau integrado</div>
+        </div>
+      </div>
+      <div style="background:var(--task-light);border:1px solid rgba(255,139,0,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--task);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">✓ Tarefas</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.5;">
+          <div>· Mapear 2 processos por pessoa p/ IA (3 pts)</div>
+          <div>· Criar template de análise com Claude (5 pts)</div>
+          <div>· Documentar playbook de uso de IA (3 pts)</div>
+          <div>· Testar automação WBR com dados Tableau (5 pts)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALAVANCA 5: DADOS -->
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="background:#403294;color:#fff;border-radius:10px;padding:12px 14px;text-align:center;">
+        <div style="font-size:20px;margin-bottom:4px;">📊</div>
+        <div style="font-size:13px;font-weight:800;letter-spacing:.3px;">DADOS</div>
+        <div style="font-size:10px;opacity:.75;margin-top:2px;">Épico</div>
+      </div>
+      <div style="background:var(--story-light);border:1px solid rgba(0,135,90,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--story);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">▶ História</div>
+        <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;">Estrutura de tracking full-funnel</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.4;">
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Signup → Ativação → ICP Score → NP mapeados</div>
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Atribuição data-driven (vs last-click)</div>
+          <div style="padding:3px 0;">✓ Geo-lift para medir incrementalidade</div>
+        </div>
+      </div>
+      <div style="background:var(--story-light);border:1px solid rgba(0,135,90,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--story);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">▶ História</div>
+        <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;">ICP Scoring & quality reporting</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.4;">
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Definir critérios de ICP score (faturamento, vertical)</div>
+          <div style="padding:3px 0;border-bottom:1px solid rgba(0,0,0,.06);">✓ Cruzar campanha × qualidade de trial no Tableau</div>
+          <div style="padding:3px 0;">✓ % ICP desejado por canal visível no dashboard</div>
+        </div>
+      </div>
+      <div style="background:var(--task-light);border:1px solid rgba(255,139,0,.2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:9px;font-weight:700;color:var(--task);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">✓ Tarefas</div>
+        <div style="font-size:11px;color:var(--ink-mid);line-height:1.5;">
+          <div>· Auditar tracking atual (gaps) (3 pts)</div>
+          <div>· Criar view Tableau: camp × ICP score (5 pts)</div>
+          <div>· Configurar atribuição data-driven GA4 (3 pts)</div>
+          <div>· Definir critérios ICP score com Produto (3 pts)</div>
+          <div>· Teste geo-lift NoBrand Abril (5 pts)</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <div class="slide-num-badge">10 / 11</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     SLIDE 11 — RESUMO FINAL
+══════════════════════════════════════════════════ -->
+<div class="slide slide-cover" id="s11">
+  <div class="cover-bg"></div>
+  <div style="position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:center;">
+    <div class="eyebrow" style="color:rgba(255,255,255,.4);">Resumo</div>
+    <div class="slide-title" style="color:#fff;font-size:clamp(28px,4vw,52px);">
+      O sistema<br><em>completo</em>
+    </div>
+
+    <div class="grid-2" style="margin-top:32px;">
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:22px;">
+        <div style="font-size:22px;margin-bottom:10px;">📚</div>
+        <h3 style="color:#fff;font-size:16px;margin-bottom:8px;">Confluence</h3>
+        <p style="color:rgba(255,255,255,.6);font-size:13px;line-height:1.6;">A memória do time. Toda estratégia, playbook, análise e aprendizado vive aqui. Qualquer pessoa encontra o contexto de qualquer iniciativa em segundos.</p>
+      </div>
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:22px;">
+        <div style="font-size:22px;margin-bottom:10px;">🎯</div>
+        <h3 style="color:#fff;font-size:16px;margin-bottom:8px;">Jira</h3>
+        <p style="color:rgba(255,255,255,.6);font-size:13px;line-height:1.6;">O motor de execução. <strong style="color:#fff;">35–40 pts por pessoa</strong> (1 pt = 1h), tarefas conectadas a histórias e épicos, capacity visível, prioridade explícita. Nenhum overwork invisível.</p>
+      </div>
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:22px;">
+        <div style="font-size:22px;margin-bottom:10px;">⚡</div>
+        <h3 style="color:#fff;font-size:16px;margin-bottom:8px;">Metodologia Ágil</h3>
+        <p style="color:rgba(255,255,255,.6);font-size:13px;line-height:1.6;">Épico → História → Tarefa. Cada ação tem rastreabilidade até o OKR. O trabalho é planejado, executado e revisado em ciclos semanais com clareza total.</p>
+      </div>
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:22px;">
+        <div style="font-size:22px;margin-bottom:10px;">📅</div>
+        <h3 style="color:#fff;font-size:16px;margin-bottom:8px;">Rituais Semanais</h3>
+        <p style="color:rgba(255,255,255,.6);font-size:13px;line-height:1.6;">Seg: WBR + Planning · Ter/Qua: Daily (30min) · Qui: Análises · Sex: Review. Cada reunião tem propósito, duração e saída clara. O board é o centro de tudo.</p>
+      </div>
+    </div>
+
+    <div style="margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:14px 16px;font-size:12px;color:rgba(255,255,255,.7);line-height:1.5;">
+        📚 Toda iniciativa estratégica vive no <strong style="color:#fff;">Confluence antes</strong> de virar Épico no Jira.
+      </div>
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:14px 16px;font-size:12px;color:rgba(255,255,255,.7);line-height:1.5;">
+        🎯 Todo Épico conecta a um OKR. Toda tarefa tem um <strong style="color:#fff;">indicador</strong> que vai mover.
+      </div>
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:14px 16px;font-size:12px;color:rgba(255,255,255,.7);line-height:1.5;">
+        ⚖️ <strong style="color:#fff;">Pontos são horas</strong>, não complexidade. Visibilidade de capacidade, não ranking.
+      </div>
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:14px 16px;font-size:12px;color:rgba(255,255,255,.7);line-height:1.5;">
+        🎯 <strong style="color:#fff;">Jira é o único lugar de tarefas.</strong> Não usamos e-mail, Slack ou planilhas para gerenciar o que o time faz.
+      </div>
+    </div>
+
+    <div style="margin-top:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:20px 24px;">
+      <p style="color:rgba(255,255,255,.9);line-height:1.6;font-family:'Instrument Serif',serif;font-style:italic;font-size:18px;">
+        "Um time de performance que documenta bem, prioriza com clareza e entrega de forma rastreável cresce mais rápido do que um time que apenas opera campanhas. O sistema importa tanto quanto a estratégia."
+      </p>
+    </div>
+  </div>
+  <div class="slide-num-badge" style="color:rgba(255,255,255,.2);">11 / 11</div>
+</div>
+
+</div><!-- /deck -->
+
+<!-- NAV BUTTONS -->
+<div class="nav-btns">
+  <button class="nav-btn" id="prevBtn" onclick="navigate(-1)" disabled>←</button>
+  <button class="nav-btn" id="nextBtn" onclick="navigate(1)">→</button>
+</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const dotsContainer = document.getElementById('dots');
+const counter = document.getElementById('counter');
+let current = 0;
+
+// Build dots
+slides.forEach((_, i) => {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 0 ? ' active' : '');
+  d.onclick = () => goTo(i);
+  dotsContainer.appendChild(d);
+});
+
+function goTo(n) {
+  slides[current].classList.remove('active');
+  dotsContainer.children[current].classList.remove('active');
+  current = n;
+  slides[current].classList.add('active');
+  dotsContainer.children[current].classList.add('active');
+  counter.textContent = (current + 1) + ' / ' + slides.length;
+  document.getElementById('prevBtn').disabled = current === 0;
+  document.getElementById('nextBtn').disabled = current === slides.length - 1;
+  window.scrollTo(0, 0);
+}
+
+function navigate(dir) {
+  const next = current + dir;
+  if (next >= 0 && next < slides.length) goTo(next);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') navigate(1);
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   navigate(-1);
+});
+</script>
+</body>
+</html>
